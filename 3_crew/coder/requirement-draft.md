@@ -37,6 +37,8 @@ coding_task:
     agent: coder
     output_file: output/code-task-output.md
 
+The `output` directory is in the coder project root. Create it if it doesn't exist.
+
 # Crew
 
 crew = Crew(
@@ -49,13 +51,18 @@ crew = Crew(
 )
 
 ## FR 03:
+(Tracked as FR-05 in requirement.md, because the ID FR-03 was already used and retired.)
+
 Implement the sandbox capability to let the agent write and run a Python file safely.
+
+The sandbox directory is `sandbox` in the coder project root. Create it if it doesn't exist.
 
 Here is the assignment: 
 assignment = 'Write a python program to calculate the first 1,000,000 terms \
     of this series, multiplying the total by 4: 1 - 1/3 + 1/5 - 1/7 + ...'
 
     Create a file named assignment.md in the project directory. This file should be passed to the coder crew as the assignment.
+    (Changed to input/assignment.txt — see Change Request CR-01 below.)
 
 implement main.py and crew.py to run this with the coder crew. The executer
 should execute a Python file from the sandbox directory inside an ephemeral
@@ -99,5 +106,10 @@ Python execution must be restricted to the sandbox directory and isolated from t
 The execution tool must return useful error information when Python execution fails or times out.
 
 The execution tool should also consider the subprocess return code.
+
+## Change Requests
+### CR-01: Assignment input file
+Load the assignment from `assignment.txt` in the `input` folder of the coder project root (`input/assignment.txt`) instead of `assignment.md`.
+The assignment text is inserted as-is into the coder agent's goal and the coding task's description (`{assignment}` in agents.yaml and tasks.yaml), so it should be plain text.
 
 Note: Try to keep the functional requirement in requirement.md and implementation details like file names, docker image names etc in plan.md.

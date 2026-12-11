@@ -1,46 +1,80 @@
 #!/usr/bin/env python
 import sys
 import warnings
+from pathlib import Path
 
-from datetime import datetime
+from dotenv import load_dotenv
 
-from coder.crew import Coder
+# src/coder/main.py -> parents[2] is the coder project root and parents[4] is
+# the agents-dev repository root.
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
+ASSIGNMENT_FILE = PROJECT_ROOT / "input" / "assignment.txt"
+
+# Load .env files before importing CrewAI: CrewAI decides at import time
+# whether to collect traces (CREWAI_TRACING_ENABLED). Values already in the
+# environment win; then the project .env; then the repository root .env.
+load_dotenv(PROJECT_ROOT / ".env")
+load_dotenv(REPO_ROOT / ".env")
+
+from coder.crew import Coder  # must stay below load_dotenv
+from coder.trace_link import TraceLinkRecorder
 
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 
-# This main file is intended to be a way for you to run your
-# crew locally, so refrain from adding unnecessary logic into this file.
-# Replace with inputs you want to test with, it will automatically
-# interpolate any tasks and agents information
+
+def load_assignment() -> str:
+    """Read the assignment from input/assignment.txt (FR-07).
+
+    Stops with a clear message if the file is missing, unreadable, or empty.
+    """
+    try:
+        assignment = ASSIGNMENT_FILE.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        raise SystemExit(
+            f"Assignment file not found: {ASSIGNMENT_FILE}\n"
+            "Create it and write the coding assignment in it as plain text."
+        )
+    except (OSError, UnicodeDecodeError) as error:
+        raise SystemExit(f"Could not read assignment file {ASSIGNMENT_FILE}: {error}")
+    if not assignment:
+        raise SystemExit(
+            f"Assignment file is empty: {ASSIGNMENT_FILE}\n"
+            "Write the coding assignment in it as plain text."
+        )
+    return assignment
+
 
 def run():
     """
     Run the crew.
     """
-    inputs = {
-        'topic': 'AI LLMs',
-        'current_year': str(datetime.now().year)
-    }
+    inputs = {"assignment": load_assignment()}
+    trace_link = TraceLinkRecorder()
 
     try:
-        Coder().crew().kickoff(inputs=inputs)
+        crew = Coder().crew()
+        trace_link.install(crew_name=crew.name)
+        crew.kickoff(inputs=inputs)
     except Exception as e:
         raise Exception(f"An error occurred while running the crew: {e}")
+    finally:
+        trace_link.print_link()
 
 
 def train():
     """
     Train the crew for a given number of iterations.
     """
-    inputs = {
-        "topic": "AI LLMs",
-        'current_year': str(datetime.now().year)
-    }
+    inputs = {"assignment": load_assignment()}
     try:
-        Coder().crew().train(n_iterations=int(sys.argv[1]), filename=sys.argv[2], inputs=inputs)
+        Coder().crew().train(
+            n_iterations=int(sys.argv[1]), filename=sys.argv[2], inputs=inputs
+        )
 
     except Exception as e:
         raise Exception(f"An error occurred while training the crew: {e}")
+
 
 def replay():
     """
@@ -52,20 +86,21 @@ def replay():
     except Exception as e:
         raise Exception(f"An error occurred while replaying the crew: {e}")
 
+
 def test():
     """
     Test the crew execution and returns the results.
     """
-    inputs = {
-        "topic": "AI LLMs",
-        "current_year": str(datetime.now().year)
-    }
+    inputs = {"assignment": load_assignment()}
 
     try:
-        Coder().crew().test(n_iterations=int(sys.argv[1]), eval_llm=sys.argv[2], inputs=inputs)
+        Coder().crew().test(
+            n_iterations=int(sys.argv[1]), eval_llm=sys.argv[2], inputs=inputs
+        )
 
     except Exception as e:
         raise Exception(f"An error occurred while testing the crew: {e}")
+
 
 def run_with_trigger():
     """
@@ -74,7 +109,9 @@ def run_with_trigger():
     import json
 
     if len(sys.argv) < 2:
-        raise Exception("No trigger payload provided. Please provide JSON payload as argument.")
+        raise Exception(
+            "No trigger payload provided. Please provide JSON payload as argument."
+        )
 
     try:
         trigger_payload = json.loads(sys.argv[1])
@@ -84,7 +121,7 @@ def run_with_trigger():
     inputs = {
         "crewai_trigger_payload": trigger_payload,
         "topic": "",
-        "current_year": ""
+        "current_year": "",
     }
 
     try:
